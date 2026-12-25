@@ -171,7 +171,7 @@ main {
 .deck { display: grid; gap: 0.75rem; padding: 0.75rem 1.25rem 1.1rem; }
 .seek { display: flex; align-items: center; gap: 0.75rem; color: var(--soft); font-variant-numeric: tabular-nums; }
 .transport, .tuning, .mic { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.75rem; }
-.transport button, .mic-toggle, .upload, .key button {
+.transport button, .mic-toggle, .settings-open, .settings .test, .upload, .key button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -191,13 +191,37 @@ main {
 .key output { min-width: 2rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 32px; }
 .mic { padding-top: 0.75rem; border-top: 1px solid var(--line); }
-.mic label { flex: 1 1 150px; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap; }
+.mic > label { flex: 1 1 150px; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap; }
 .mic-toggle[aria-pressed="true"] { background: var(--red); color: var(--ink); font-weight: 600; }
-.mic select { min-height: 40px; max-width: 190px; padding: 0 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .meter { width: 90px; height: 8px; border-radius: 4px; overflow: hidden; background: #c2c7cb; }
 .meter::after { content: ""; display: block; height: 100%; background: var(--red); transform: scaleX(var(--level, 0)); transform-origin: left; }
 .hint { flex-basis: 100%; font-size: 0.875rem; color: var(--soft); }
 .hint[data-error="true"] { color: var(--alert); }
+
+/* ตั้งค่าเสียง */
+.settings {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0 1.25rem 1.25rem;
+  border: 0;
+  border-top: 8px solid var(--red);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+}
+.settings::backdrop { background: rgb(17 17 17 / 0.6); }
+.settings header { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0 0.25rem; }
+.settings header form { display: block; padding: 0; }
+.settings h2 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+.settings h3, .settings legend { margin: 0; padding: 0; font-size: 1rem; font-weight: 600; }
+.settings fieldset { margin: 0; padding: 0; border: 0; }
+.settings section { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 0.5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.settings p { font-size: 0.9rem; color: var(--soft); }
+.settings select { width: 100%; min-height: 44px; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
+.option { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.5rem 0; cursor: pointer; }
+.option input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0.2rem 0 0; }
+.option span { font-size: 0.9rem; color: var(--soft); }
+.option b { display: block; font-size: 1rem; font-weight: 600; color: var(--text); }
 
 /* หาเพลงและคิว */
 aside { display: grid; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }

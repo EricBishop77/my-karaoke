@@ -1,17 +1,19 @@
 "use client";
-import { Mic, MicOff } from "lucide-react";
+import { Mic, MicOff, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { detectNote, FRAME } from "@/lib/score";
 import { usePersisted } from "@/lib/usePersisted";
+import AudioSettings from "./AudioSettings";
 
-type Chain = { ctx: AudioContext; stream: MediaStream; gain: GainNode; wet: GainNode; analyser: AnalyserNode; dry: AnalyserNode };
+type Chain = { ctx: AudioContext; stream: MediaStream; gain: GainNode; wet: GainNode; out: GainNode; analyser: AnalyserNode; dry: AnalyserNode };
+type Levels = { volume: number; echo: number; monitor: boolean };
 
-async function openMic(deviceId: string, volume: number, echo: number): Promise<Chain> {
+async function openMic(deviceId: string, antiHowl: boolean, { volume, echo, monitor }: Levels): Promise<Chain> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
       ...(deviceId && { deviceId: { ideal: deviceId } }),
-      // ตัวประมวลผลเสียงพูดทำให้เสียงร้องขาดและหน่วง
-      echoCancellation: false,
+      // ตัวประมวลผลเสียงพูดทำให้เสียงร้องขาดและหน่วง จึงปิดไว้ เว้นแต่ผู้ใช้เลือกลดเสียงหอน
+      echoCancellation: antiHowl,
       noiseSuppression: false,
       autoGainControl: false,
     },
@@ -36,8 +38,9 @@ async function openMic(deviceId: string, volume: number, echo: number): Promise<
   gain.connect(analyser);
   gain.connect(delay).connect(soften).connect(wet).connect(limiter);
   soften.connect(feedback).connect(delay);
-  limiter.connect(ctx.destination);
-  return { ctx, stream, gain, wet, analyser, dry };
+  const out = new GainNode(ctx, { gain: monitor ? 1 : 0 });
+  limiter.connect(out).connect(ctx.destination);
+  return { ctx, stream, gain, wet, out, analyser, dry };
 }
 
 function closeMic(chain: Chain) {
@@ -57,11 +60,15 @@ export default function MicPanel({ onNote }: { onNote(note: number | null): void
   const [device, setDevice] = usePersisted("mic.device", "");
   const [volume, setVolume] = usePersisted("mic.volume", 0.8);
   const [echo, setEcho] = usePersisted("mic.echo", 0.35);
+  const [monitor, setMonitor] = usePersisted("mic.monitor", true);
+  const [antiHowl, setAntiHowl] = usePersisted("mic.antiHowl", false);
+  const [latency, setLatency] = useState<number | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [error, setError] = useState("");
   const [chain, setChain] = useState<Chain | null>(null);
   const meter = useRef<HTMLDivElement>(null);
-  const levels = useRef({ volume, echo });
+  const levels = useRef<Levels>({ volume, echo, monitor });
   const listener = useRef(onNote);
 
   useEffect(() => {
@@ -79,10 +86,26 @@ export default function MicPanel({ onNote }: { onNote(note: number | null): void
   }, [chain]);
 
   useEffect(() => {
-    levels.current = { volume, echo };
+    levels.current = { volume, echo, monitor };
     chain?.gain.gain.setTargetAtTime(volume, chain.ctx.currentTime, 0.02);
     chain?.wet.gain.setTargetAtTime(echo, chain.ctx.currentTime, 0.02);
-  }, [chain, volume, echo]);
+    chain?.out.gain.setTargetAtTime(monitor ? 1 : 0, chain.ctx.currentTime, 0.02);
+  }, [chain, volume, echo, monitor]);
+
+  // ค่าหน่วงของลำโพงจะนิ่งหลังเสียงเริ่มออกสักพัก
+  useEffect(() => {
+    if (!chain) return;
+    const read = () => setLatency(Math.round((chain.ctx.baseLatency + (chain.ctx.outputLatency || 0)) * 1000));
+    const timer = setInterval(read, 1000);
+    return () => {
+      clearInterval(timer);
+      setLatency(null);
+    };
+  }, [chain]);
+
+  function openSettings() {
+    dialog.current?.showModal();
+  }
 
   useEffect(() => {
     if (!on) return;
@@ -92,7 +115,7 @@ export default function MicPanel({ onNote }: { onNote(note: number | null): void
     (async () => {
       try {
         if (!navigator.mediaDevices) throw new Error("insecure");
-        const next = await openMic(device, levels.current.volume, levels.current.echo);
+        const next = await openMic(device, antiHowl, levels.current);
         if (cancelled) return closeMic(next);
         opened = next;
         setChain(next);
@@ -122,7 +145,7 @@ export default function MicPanel({ onNote }: { onNote(note: number | null): void
       setChain(null);
       if (opened) closeMic(opened);
     };
-  }, [on, device]);
+  }, [on, device, antiHowl]);
 
   return (
     <section className="mic" aria-label="ไมโครโฟน">
@@ -146,18 +169,22 @@ export default function MicPanel({ onNote }: { onNote(note: number | null): void
         <input type="range" min={0} max={0.9} step={0.05} value={echo} onChange={(e) => setEcho(+e.target.value)} />
       </label>
       {on && <div ref={meter} className="meter" aria-hidden="true" />}
-      {on && devices.length > 1 && (
-        <select aria-label="เลือกไมค์" value={device} onChange={(e) => setDevice(e.target.value)}>
-          <option value="">ไมค์เริ่มต้น</option>
-          {devices
-            .filter((d) => d.deviceId && d.deviceId !== "default")
-            .map((d) => (
-              <option key={d.deviceId} value={d.deviceId}>
-                {d.label || "ไมค์"}
-              </option>
-            ))}
-        </select>
-      )}
+      <button className="settings-open" onClick={openSettings}>
+        <Settings2 />
+        ตั้งค่าเสียง
+      </button>
+      <AudioSettings
+        ref={dialog}
+        micOn={on}
+        devices={devices}
+        device={device}
+        onDevice={setDevice}
+        monitor={monitor}
+        onMonitor={setMonitor}
+        antiHowl={antiHowl}
+        onAntiHowl={setAntiHowl}
+        latency={latency}
+      />
       <p className="hint" role={error ? "alert" : undefined} data-error={!!error}>
         {error || (on
             ? "กำลังเก็บคะแนน ใช้หูฟังหรือวางไมค์ให้ห่างลำโพง คะแนนจะแม่นขึ้นและไม่หอน"
