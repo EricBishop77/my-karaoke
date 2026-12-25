@@ -1,19 +1,27 @@
 :root {
-  --night: #0a1440;
-  --panel: #111e5a;
-  --raised: #1c2d7a;
-  --screen: #1a35c4;
-  --line: #2f429a;
-  --text: #f3f5ff;
-  --soft: #b3bfec;
-  --sung: #ffd21f;
-  --live: #ff5a4a;
-  color-scheme: dark;
-  accent-color: var(--sung);
+  /* สีจากโลโก้ G Village */
+  --ink: #111111;
+  --red: #e43c3c;
+  --orange: #fc840c;
+  --yellow: #fccc24;
+  --lime: #cce43c;
+  --sky: #0cb4e4;
+  --purple: #6c249c;
+  --silver: #dcdfe2;
+
+  --spotlight: radial-gradient(ellipse at 50% 20%, #fbfbf6, var(--silver) 75%);
+  --panel: #f3f4f5;
+  --raised: #ffffff;
+  --line: #b4babf;
+  --text: var(--ink);
+  --soft: #4a5056;
+  --alert: #b01818;
+  color-scheme: light;
+  accent-color: var(--purple);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--night); }
+html { background: var(--silver); }
 body {
   margin: 0;
   color: var(--text);
@@ -22,11 +30,11 @@ body {
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
-:focus-visible { outline: 3px solid var(--sung); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
 svg { width: 1.2em; height: 1.2em; flex: none; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
 p { margin: 0; }
-a { color: var(--sung); }
+a { color: var(--purple); }
 input[type="range"] { min-width: 0; width: 100%; height: 28px; }
 input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
 .booting { padding: 2rem; color: var(--soft); }
@@ -44,28 +52,42 @@ main {
 .player iframe { display: block; width: 100%; height: 100%; border: 0; }
 .media, .media video { width: 100%; height: 100%; }
 .media video { display: block; object-fit: contain; }
-.local[data-video="false"] { background: var(--screen); }
+.local[data-video="false"] { background: var(--ink); color: #fff; }
 .local[data-video="false"] .media { visibility: hidden; }
 .strip {
   display: flex;
   justify-content: space-between;
   gap: 1.5rem;
-  padding: 0.55rem 1.25rem;
-  background: var(--panel);
+  position: relative;
+  padding: 1.35rem 1.25rem;
+  background: var(--ink);
+  color: #fff;
 }
+/* รูหนามเตยของแถบฟิล์ม */
+.strip::before, .strip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 6px;
+  height: 8px;
+  background: repeating-linear-gradient(90deg, transparent 0 8px, var(--silver) 8px 20px);
+}
+.strip::after { top: auto; bottom: 6px; }
 .strip p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.strip [role="alert"] { color: #ffb3aa; white-space: normal; }
-.upnext { color: var(--soft); flex: 0 1 45%; text-align: right; }
-.upnext b { color: var(--text); font-weight: 600; }
+.strip a { color: var(--yellow); }
+.strip [role="alert"] { color: #ffc2bb; white-space: normal; }
+.upnext { color: #c3c8cc; flex: 0 1 45%; text-align: right; }
+.upnext b { color: #fff; font-weight: 600; }
 
 .empty {
   display: grid;
   place-content: center;
   gap: 0.75rem;
-  padding: 1.5rem;
+  padding: 1.5rem 1.5rem 24%;
   text-align: center;
-  background: var(--screen);
+  background: var(--spotlight);
 }
+.tents { position: absolute; inset: auto 0 0; width: 100%; height: auto; }
 .empty h1, .lyrics p, .title-card strong {
   font-weight: 800;
   line-height: 1.45;
@@ -73,18 +95,19 @@ main {
 }
 .empty h1 { margin: 0; font-size: clamp(2rem, 5vw, 4.25rem); }
 .empty h1 span, .lyrics p {
-  --sung-color: var(--sung);
-  background: linear-gradient(90deg, var(--sung-color) var(--sung-at, 0%), #fff var(--sung-at, 0%));
+  --sung-color: var(--yellow);
+  --unsung-color: #fff;
+  background: linear-gradient(90deg, var(--sung-color) var(--sung-at, 0%), var(--unsung-color) var(--sung-at, 0%));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   /* พื้นหลังต้องสูงพอคลุมวรรณยุกต์ที่ซ้อนบนสระ */
   padding-block: 0.3em 0.1em;
 }
-.empty h1 span { display: inline-block; }
+.empty h1 span { --sung-color: var(--ink); --unsung-color: #a3a9ae; display: inline-block; }
 .lyrics p + p { margin-top: -0.25em; }
 .empty h1 span { --sung-at: 100%; animation: sweep 3s linear both; }
-.empty p { color: #dfe5ff; }
+.empty p { color: var(--soft); }
 @property --sung-at { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 @keyframes sweep { from { --sung-at: 0%; } to { --sung-at: 100%; } }
 
@@ -98,6 +121,51 @@ main {
   filter: drop-shadow(0 0 2px #000) drop-shadow(0 2px 3px #000);
 }
 .lyrics p:last-child { margin-left: auto; text-align: right; }
+
+/* คะแนน: ซ่อนตัวเล่นไว้โดยไม่ถอดออก เพื่อให้เพลงถัดไปเริ่มเองได้ */
+.stage[data-score="true"] .player { display: none; }
+.score {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 1.25rem;
+  overflow-y: auto;
+  text-align: center;
+  background: var(--spotlight);
+}
+.score h2 { margin: 0; font-size: clamp(1.25rem, 2.6vw, 2rem); font-weight: 800; }
+.total { font-size: 1.25rem; }
+.total strong { font-size: clamp(4.5rem, 11vw, 9rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.best { color: var(--soft); }
+.score dl { display: grid; gap: 0.35rem; width: min(26rem, 80vw); margin: 0.75rem 0; }
+.score dl div { display: grid; grid-template-columns: 6.5rem 1fr 2.5rem; align-items: center; gap: 0.75rem; text-align: left; }
+.score dl div::before {
+  content: "";
+  grid-area: 1 / 2;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--bar, var(--red)) var(--value), #c2c7cb var(--value));
+}
+.score dl div:nth-child(2) { --bar: var(--sky); }
+.score dl div:nth-child(3) { --bar: var(--orange); }
+.score dt { grid-area: 1 / 1; }
+.score dd { grid-area: 1 / 3; margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.score-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.score-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+}
+.score-actions .primary { background: var(--yellow); color: var(--ink); font-weight: 600; }
 
 /* แผงควบคุม */
 .deck { display: grid; gap: 0.75rem; padding: 0.75rem 1.25rem 1.1rem; }
@@ -113,9 +181,10 @@ main {
   border: 0;
   border-radius: 8px;
   background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
   white-space: nowrap;
 }
-.transport .play { min-width: 7rem; background: var(--sung); color: var(--night); font-weight: 600; }
+.transport .play { min-width: 7rem; background: var(--yellow); color: var(--ink); font-weight: 600; }
 .volume { flex: 1 1 130px; display: flex; align-items: center; gap: 0.5rem; }
 .key { display: flex; align-items: center; gap: 0.5rem; }
 .key button { width: 44px; padding: 0; font-size: 1.2rem; }
@@ -123,36 +192,36 @@ main {
 .check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 32px; }
 .mic { padding-top: 0.75rem; border-top: 1px solid var(--line); }
 .mic label { flex: 1 1 150px; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap; }
-.mic-toggle[aria-pressed="true"] { background: var(--live); color: #220300; font-weight: 600; }
+.mic-toggle[aria-pressed="true"] { background: var(--red); color: var(--ink); font-weight: 600; }
 .mic select { min-height: 40px; max-width: 190px; padding: 0 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-.meter { width: 90px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--raised); }
-.meter::after { content: ""; display: block; height: 100%; background: var(--live); transform: scaleX(var(--level, 0)); transform-origin: left; }
+.meter { width: 90px; height: 8px; border-radius: 4px; overflow: hidden; background: #c2c7cb; }
+.meter::after { content: ""; display: block; height: 100%; background: var(--red); transform: scaleX(var(--level, 0)); transform-origin: left; }
 .hint { flex-basis: 100%; font-size: 0.875rem; color: var(--soft); }
-.hint[data-error="true"] { color: #ffb3aa; }
+.hint[data-error="true"] { color: var(--alert); }
 
 /* หาเพลงและคิว */
 aside { display: grid; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }
 .finder, .queue { display: flex; flex-direction: column; min-height: 0; }
 .tabs { display: flex; padding: 0 1rem; border-bottom: 1px solid var(--line); }
 .tabs button { min-height: 50px; padding: 0 0.75rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); }
-.tabs button[aria-pressed="true"] { border-color: var(--sung); color: var(--text); font-weight: 600; }
+.tabs button[aria-pressed="true"] { border-color: var(--red); color: var(--text); font-weight: 600; }
 form { display: grid; gap: 0.4rem; padding: 0.9rem 1rem 0.5rem; }
-.field { display: flex; border-radius: 8px; background: #fff; color: #10183f; }
-.field:focus-within { outline: 3px solid var(--sung); outline-offset: 2px; }
-.field input { flex: 1; min-width: 0; height: 46px; padding: 0 0.9rem; border: 0; background: none; outline: 0; color-scheme: light; }
-.field input::placeholder { color: #5b6592; opacity: 1; }
+.field { display: flex; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.field:focus-within { outline: 3px solid var(--purple); outline-offset: 2px; }
+.field input { flex: 1; min-width: 0; height: 46px; padding: 0 0.9rem; border: 0; background: none; outline: 0; }
+.field input::placeholder { color: #5b6167; opacity: 1; }
 .field button { width: 46px; display: grid; place-items: center; border: 0; background: none; }
 .upload { margin: 0.9rem 1rem 0.5rem; }
 .list { flex: 1; min-height: 0; overflow-y: auto; padding: 0.25rem 0 0.75rem; }
 .note { padding: 0.75rem 1rem; color: var(--soft); }
 .note .note, .note p { padding: 0 0 0.5rem; }
-.queue { border-top: 1px solid var(--line); background: var(--night); }
+.queue { border-top: 1px solid var(--line); background: var(--silver); }
 .queue h2 { display: flex; justify-content: space-between; margin: 0; padding: 0.75rem 1rem 0.25rem; font-size: 1rem; font-weight: 600; }
 .queue h2 span { font-weight: 400; color: var(--soft); }
 .song { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 1rem; }
-.song:hover { background: rgb(255 255 255 / 0.05); }
-.number { min-width: 1.4rem; text-align: center; font-weight: 800; color: var(--sung); font-variant-numeric: tabular-nums; }
-.song img, .thumb { width: 72px; height: 41px; flex: none; border-radius: 4px; object-fit: cover; background: var(--raised); }
+.song:hover { background: rgb(17 17 17 / 0.05); }
+.number { min-width: 1.4rem; text-align: center; font-weight: 800; color: var(--purple); font-variant-numeric: tabular-nums; }
+.song img, .thumb { width: 72px; height: 41px; flex: none; border-radius: 4px; object-fit: cover; background: var(--purple); color: #fff; }
 .thumb { display: grid; place-items: center; }
 .meta { flex: 1; min-width: 0; line-height: 1.4; }
 .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 0.94rem; overflow-wrap: anywhere; }
@@ -160,16 +229,16 @@ form { display: grid; gap: 0.4rem; padding: 0.9rem 1rem 0.5rem; }
 .actions { display: flex; align-items: center; gap: 0.15rem; }
 .icon { display: grid; place-items: center; width: 38px; height: 40px; border: 0; border-radius: 8px; background: none; color: var(--soft); }
 .icon:hover { background: var(--raised); color: var(--text); }
-.icon[aria-pressed="true"] { color: var(--sung); }
+.icon[aria-pressed="true"] { color: var(--purple); }
 .icon[aria-pressed="true"] svg { fill: currentColor; }
-.add { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; padding: 0 0.7rem; border: 0; border-radius: 8px; background: var(--sung); color: var(--night); font-weight: 600; white-space: nowrap; }
+.add { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; padding: 0 0.7rem; border: 0; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 600; white-space: nowrap; }
 
 @media (max-width: 900px) {
   main { display: block; height: auto; }
   .room { display: contents; }
   .stage { position: sticky; top: 0; z-index: 1; }
   .player { flex: none; aspect-ratio: 16 / 9; }
-  .player.empty { aspect-ratio: auto; min-height: 210px; }
+  .player.empty { aspect-ratio: auto; min-height: 230px; }
   aside { display: block; border-left: 0; }
   .list { overflow: visible; }
   .strip { gap: 1rem; padding-inline: 1rem; }

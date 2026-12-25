@@ -1,9 +1,10 @@
 "use client";
 import { Mic, MicOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { detectNote, FRAME } from "@/lib/score";
 import { usePersisted } from "@/lib/usePersisted";
 
-type Chain = { ctx: AudioContext; stream: MediaStream; gain: GainNode; wet: GainNode; analyser: AnalyserNode };
+type Chain = { ctx: AudioContext; stream: MediaStream; gain: GainNode; wet: GainNode; analyser: AnalyserNode; dry: AnalyserNode };
 
 async function openMic(deviceId: string, volume: number, echo: number): Promise<Chain> {
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -26,13 +27,17 @@ async function openMic(deviceId: string, volume: number, echo: number): Promise<
   const limiter = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 12, attack: 0.003, release: 0.15 });
   const analyser = new AnalyserNode(ctx, { fftSize: 512 });
 
+  // ใช้ให้คะแนน จึงต่อก่อนปุ่มปรับเสียงและเอคโค่
+  const dry = new AnalyserNode(ctx, { fftSize: 2048 });
+
   ctx.createMediaStreamSource(stream).connect(lowCut).connect(gain);
+  lowCut.connect(dry);
   gain.connect(limiter);
   gain.connect(analyser);
   gain.connect(delay).connect(soften).connect(wet).connect(limiter);
   soften.connect(feedback).connect(delay);
   limiter.connect(ctx.destination);
-  return { ctx, stream, gain, wet, analyser };
+  return { ctx, stream, gain, wet, analyser, dry };
 }
 
 function closeMic(chain: Chain) {
@@ -47,7 +52,7 @@ function micError(err: unknown) {
   return "เปิดไมค์ไม่ได้ อาจมีโปรแกรมอื่นใช้อยู่";
 }
 
-export default function MicPanel() {
+export default function MicPanel({ onNote }: { onNote(note: number | null): void }) {
   const [on, setOn] = useState(false);
   const [device, setDevice] = usePersisted("mic.device", "");
   const [volume, setVolume] = usePersisted("mic.volume", 0.8);
@@ -57,6 +62,21 @@ export default function MicPanel() {
   const [chain, setChain] = useState<Chain | null>(null);
   const meter = useRef<HTMLDivElement>(null);
   const levels = useRef({ volume, echo });
+  const listener = useRef(onNote);
+
+  useEffect(() => {
+    listener.current = onNote;
+  });
+
+  useEffect(() => {
+    if (!chain) return;
+    const samples = new Float32Array(chain.dry.fftSize);
+    const timer = setInterval(() => {
+      chain.dry.getFloatTimeDomainData(samples);
+      listener.current(detectNote(samples, chain.ctx.sampleRate));
+    }, FRAME * 1000);
+    return () => clearInterval(timer);
+  }, [chain]);
 
   useEffect(() => {
     levels.current = { volume, echo };
@@ -139,7 +159,9 @@ export default function MicPanel() {
         </select>
       )}
       <p className="hint" role={error ? "alert" : undefined} data-error={!!error}>
-        {error || "ใช้หูฟังหรือวางไมค์ให้ห่างลำโพง เพื่อกันเสียงหอน"}
+        {error || (on
+            ? "กำลังเก็บคะแนน ใช้หูฟังหรือวางไมค์ให้ห่างลำโพง คะแนนจะแม่นขึ้นและไม่หอน"
+            : "เปิดไมค์ร้อง แล้วรับคะแนนเมื่อจบเพลง")}
       </p>
     </section>
   );

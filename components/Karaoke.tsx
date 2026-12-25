@@ -1,13 +1,16 @@
 "use client";
 import { ArrowUpToLine, Maximize, Pause, Play, RotateCcw, SkipForward, Volume2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PlayerHandle, QueueEntry, Song } from "@/lib/types";
+import { scoreSinging, type Score } from "@/lib/score";
+import { songKey, type PlayerHandle, type QueueEntry, type Song } from "@/lib/types";
 import { usePersisted } from "@/lib/usePersisted";
 import { formatTime } from "@/lib/youtube";
 import Finder from "./Finder";
 import LocalPlayer from "./LocalPlayer";
 import MicPanel from "./MicPanel";
+import ScoreCard from "./ScoreCard";
 import SongRow from "./SongRow";
+import Tents from "./Tents";
 import YouTubePlayer from "./YouTubePlayer";
 
 type Show = { current: QueueEntry | null; queue: QueueEntry[] };
@@ -19,6 +22,9 @@ export default function Karaoke() {
   const [library, setLibrary] = usePersisted<Song[]>("library", []);
   const [volume, setVolume] = usePersisted("volume", 0.8);
   const [vocalCut, setVocalCut] = usePersisted("vocalCut", false);
+  const [bests, setBests] = usePersisted<Record<string, number>>("scores", {});
+  const [result, setResult] = useState<{ score: Score; best: number | null } | null>(null);
+  const notes = useRef<(number | null)[]>([]);
   const [semitones, setSemitones] = useState(0);
   // เปิดหน้าใหม่ให้หยุดรอ เพราะเบราว์เซอร์ไม่ให้เล่นเสียงก่อนมีการกด
   const [playing, setPlaying] = useState(false);
@@ -31,11 +37,39 @@ export default function Karaoke() {
   const error = failure && failure.entryId === current?.entryId ? failure.message : "";
 
   const next = useCallback(() => {
+    notes.current = [];
+    setResult(null);
     setSemitones(0);
     setClock({ time: 0, duration: 0 });
     setPlaying(true);
     setShow(advance);
   }, [setShow]);
+
+  /** จบเพลง: โชว์คะแนนถ้าร้องมากพอ ไม่งั้นไปเพลงถัดไป */
+  function finish() {
+    if (!current || result) return;
+    const score = scoreSinging(notes.current);
+    if (!score) return next();
+    const key = songKey(current);
+    const best = bests[key] ?? null;
+    setResult({ score, best });
+    setBests((all) => ({ ...all, [key]: Math.max(score.total, best ?? 0) }));
+    setPlaying(false);
+  }
+
+  /** ข้ามช่วงท้ายเพลงยังได้คะแนน แต่ข้ามกลางคันถือว่าไม่ร้องเพลงนี้ */
+  function skip() {
+    const duration = player.current?.getDuration() ?? 0;
+    if (!result && duration > 0 && player.current!.getTime() > duration * 0.6) finish();
+    else next();
+  }
+
+  function restart() {
+    notes.current = [];
+    setResult(null);
+    seek(0);
+    setPlaying(true);
+  }
 
   function add(song: Song) {
     const entry: QueueEntry = { ...song, entryId: crypto.randomUUID() };
@@ -74,16 +108,17 @@ export default function Karaoke() {
     playing,
     volume,
     onPlayingChange: setPlaying,
-    onEnded: next,
+    onEnded: finish,
     onError: (message: string) => setFailure({ entryId: current.entryId, message }),
   };
 
   return (
     <main>
       <div className="room">
-        <div ref={stage} className="stage">
+        <div ref={stage} className="stage" data-score={!!result}>
           {!shared && (
             <div className="player empty">
+              <Tents />
               <h1>
                 <span>คืนนี้ร้องเพลงอะไรดี</span>
               </h1>
@@ -93,6 +128,9 @@ export default function Karaoke() {
           {shared?.entry.source === "youtube" && <YouTubePlayer ref={player} {...shared} />}
           {shared?.entry.source === "local" && (
             <LocalPlayer ref={player} {...shared} semitones={semitones} vocalCut={vocalCut} />
+          )}
+          {result && (
+            <ScoreCard {...result} hasNext={queue.length > 0} onAgain={restart} onNext={next} />
           )}
           <div className="strip">
             {error ? (
@@ -131,15 +169,15 @@ export default function Karaoke() {
             <span>{formatTime(clock.duration)}</span>
           </div>
           <div className="transport">
-            <button className="play" disabled={!current} onClick={() => setPlaying(!playing)}>
+            <button className="play" disabled={!current || !!result} onClick={() => setPlaying(!playing)}>
               {playing && current ? <Pause /> : <Play />}
               {playing && current ? "หยุด" : "เล่น"}
             </button>
-            <button disabled={!current} onClick={() => seek(0)}>
+            <button disabled={!current} onClick={restart}>
               <RotateCcw />
               ร้องใหม่
             </button>
-            <button disabled={!current} onClick={next}>
+            <button disabled={!current} onClick={skip}>
               <SkipForward />
               ข้าม
             </button>
@@ -178,7 +216,11 @@ export default function Karaoke() {
               </label>
             </div>
           )}
-          <MicPanel />
+          <MicPanel
+            onNote={(note) => {
+              if (playing && current && !result) notes.current.push(note);
+            }}
+          />
         </div>
       </div>
 
